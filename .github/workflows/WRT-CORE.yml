@@ -145,6 +145,28 @@ jobs:
         run: |
           find ./ -maxdepth 3 -type f -iregex ".*\(txt\|sh\)$" -exec dos2unix {} \; -exec chmod +x {} \;
 
+      - name: Update Feeds
+        run: |
+          cd ./wrt/
+
+          # CONFIG_FEED_video=n in .config is too late: the feed's Kconfig
+          # files would already be imported by make defconfig.
+          # These feeds are not needed for the Xiaomi BE7000 firmware.
+          sed -i -E '/^src-git (video|pon_drivers|pon_userspace)([[:space:]]|$)/d' feeds.conf.default
+
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Custom Packages
+        run: |
+          cd ./wrt/
+
+          $GITHUB_WORKSPACE/Scripts/Packages.sh
+          $GITHUB_WORKSPACE/Scripts/Handles.sh
+          $GITHUB_WORKSPACE/.github/scripts/prepare-i2c-tools.sh
+
+      # The cache contains openwrt-honk/.cache/cargo; clone the package first
+      # so git clone never encounters a pre-populated destination directory.
       - name: Restore Build Cache
         id: cache-restore
         if: ${{ !inputs.WRT_TEST }}
@@ -167,26 +189,6 @@ jobs:
           mkdir -p ./wrt/tmp
           echo "1" > ./wrt/tmp/.build
           echo "restored build cache: ${{steps.cache-restore.outputs.cache-matched-key}}"
-
-      - name: Update Feeds
-        run: |
-          cd ./wrt/
-
-          # CONFIG_FEED_video=n in .config is too late: the feed's Kconfig
-          # files would already be imported by make defconfig.
-          # These feeds are not needed for the Xiaomi BE7000 firmware.
-          sed -i -E '/^src-git (video|pon_drivers|pon_userspace)([[:space:]]|$)/d' feeds.conf.default
-
-          ./scripts/feeds update -a
-          ./scripts/feeds install -a
-
-      - name: Custom Packages
-        run: |
-          cd ./wrt/
-
-          $GITHUB_WORKSPACE/Scripts/Packages.sh
-          $GITHUB_WORKSPACE/Scripts/Handles.sh
-          $GITHUB_WORKSPACE/.github/scripts/prepare-i2c-tools.sh
 
       - name: Prune unrelated Kconfig dependency cycles
         run: |

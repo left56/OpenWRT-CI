@@ -165,6 +165,12 @@ jobs:
           $GITHUB_WORKSPACE/Scripts/Handles.sh
           $GITHUB_WORKSPACE/.github/scripts/prepare-i2c-tools.sh
 
+          # Expose the binary-only Caddy package to Kconfig on x86_64 only.
+          if [[ "$WRT_CONFIG" == "X86" ]]; then
+            mkdir -p ./package/caddy-prebuilt
+            cp -a "$GITHUB_WORKSPACE/Packages/caddy-prebuilt/." ./package/caddy-prebuilt/
+          fi
+
       # The cache contains openwrt-honk/.cache/cargo; clone the package first
       # so git clone never encounters a pre-populated destination directory.
       - name: Restore Build Cache
@@ -250,6 +256,12 @@ jobs:
             exit 1
           fi
 
+          # Confirm removed packages are not pulled back in by dependencies.
+          if grep -Eq '^CONFIG_PACKAGE_(mosdns|luci-app-mosdns|luci-i18n-mosdns-[^=]+|gecoosac|luci-app-gecoosac|luci-i18n-gecoosac-[^=]+|caddy|luci-app-caddy|luci-i18n-caddy-[^=]+)=[ym]$' .config; then
+            echo "::error::Removed MosDNS, Gecoos AC or source Caddy package selected after defconfig"
+            exit 1
+          fi
+
           if [[ "$WRT_CONFIG" == "IPQ95XX" ]]; then
             bash "$GITHUB_WORKSPACE/.github/scripts/verify-be7000-config.sh" .config
           elif [[ "$WRT_CONFIG" == "X86" ]]; then
@@ -257,9 +269,14 @@ jobs:
             grep -Fxq "CONFIG_TARGET_ROOTFS_EXT4FS=y" .config
             grep -Fxq "CONFIG_TARGET_ROOTFS_PARTSIZE=895" .config
             grep -Fxq "CONFIG_KERNEL_DEBUG_INFO_BTF=y" .config
-            for pkg in honk luci-app-honk netbird frr frr-bgpd frr-pythontools frr-staticd frr-watchfrr frr-zebra; do
-              grep -Fxq "CONFIG_PACKAGE_${pkg}=y" .config
+            for pkg in honk luci-app-honk netbird frr frr-bgpd frr-pythontools frr-staticd frr-watchfrr frr-zebra easytier luci-app-easytier luci-i18n-easytier-zh-cn unzip iftop tcpdump iperf3 caddy-prebuilt; do
+              grep -Fxq "CONFIG_PACKAGE_${pkg}=y" .config || { echo "::error::Required x86_64 package not selected: $pkg"; exit 1; }
             done
+            grep -Fxq 'CONFIG_EASYTIER_INCLUDE_WEBCONSOLE=y' .config
+            if grep -Eq '^CONFIG_PACKAGE_(easytier-noweb|tcpdump-mini)=[ym]$' .config; then
+              echo "::error::Conflicting EasyTier or tcpdump variant selected on x86_64"
+              exit 1
+            fi
             if grep -Eq '^CONFIG_PACKAGE_(luci-app-homeproxy|dae|daed|luci-app-daede(_dae|_daed)?)=y$' .config; then
               echo "::error::Legacy daed/dae/HomeProxy packages were selected unexpectedly on x86_64"
               exit 1

@@ -22,7 +22,20 @@ CONFIG_PACKAGE_kmod-wireguard=y
 CONFIG_PACKAGE_kmod-hwmon-w83627ehf=y
 CONFIG_PACKAGE_kmod-hwmon-w83627hf=y
 CONFIG_PACKAGE_kmod-w83627hf-wdt=y
-# Retain existing EasyTier selection for x86_64.
-CONFIG_PACKAGE_easytier-noweb=y
+# Full EasyTier with embedded web console (do not install noweb alongside it).
+CONFIG_PACKAGE_easytier=y
+CONFIG_PACKAGE_easytier-noweb=n
+CONFIG_EASYTIER_INCLUDE_WEBCONSOLE=y
 CONFIG_PACKAGE_luci-app-easytier=y
 CONFIG_PACKAGE_luci-i18n-easytier-zh-cn=y
+# Diagnostics and archive tools; iperf3 is also selected in GENERAL.txt.
+CONFIG_PACKAGE_unzip=y
+CONFIG_PACKAGE_iftop=y
+CONFIG_PACKAGE_tcpdump=y
+CONFIG_PACKAGE_tcpdump-mini=n
+CONFIG_PACKAGE_iperf3=y
+# Caddy official linux/amd64 release binary, not the feed's source package.
+CONFIG_PACKAGE_caddy-prebuilt=y
+CONFIG_PACKAGE_caddy=n
+CONFIG_PACKAGE_luci-app-caddy=n
+CONFIG_PACKAGE_luci-i18n-caddy-zh-cn=n

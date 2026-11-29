@@ -66,7 +66,7 @@ UPDATE_PACKAGE "passwall" "Openwrt-Passwall/openwrt-passwall" "main" "pkg"
 UPDATE_PACKAGE "passwall2" "Openwrt-Passwall/openwrt-passwall2" "main" "pkg"
 
 UPDATE_PACKAGE "diskmanager" "4IceG/luci-app-mini-diskmanager" "main"
-if [[ "${WRT_CONFIG:-}" == "X86" ]]; then
+if [[ "${WRT_CONFIG:-}" == "X86" || "${WRT_CONFIG:-}" == "IPQ95XX" ]]; then
 	UPDATE_PACKAGE "easytier" "EasyTier/luci-app-easytier" "main"
 fi
 UPDATE_PACKAGE "qmodem" "FUjr/QModem" "main"
@@ -83,9 +83,7 @@ if [[ ! -f ./package/openwrt-honk/honk/Makefile || ! -f ./package/openwrt-honk/l
 	exit 1
 fi
 
-# MosDNS 已经在上游脚本中拉取；复用其 v5 分支
-UPDATE_PACKAGE "mosdns" "sbwml/luci-app-mosdns" "v5" "" "v2dat"
-# 为 honk 和 MosDNS 提供同一套 GeoIP / GeoSite 依赖
+# MosDNS is no longer included. Keep GeoIP / GeoSite for Honk.
 UPDATE_PACKAGE "v2ray-geodata" "sbwml/v2ray-geodata" "master"
 UPDATE_PACKAGE "openlist2" "sbwml/luci-app-openlist2" "main"
 UPDATE_PACKAGE "qbittorrent" "sbwml/luci-app-qbittorrent" "master" "" "qt6base qt6tools rblibtorrent"

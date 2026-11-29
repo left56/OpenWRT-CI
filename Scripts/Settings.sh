@@ -42,8 +42,9 @@ if [ -n "$WRT_PACKAGE" ]; then
 	echo -e "$WRT_PACKAGE" >> ./.config
 fi
 
-# 所有平台统一禁用集客 AC；放在平台、私有和手动配置之后，确保 n 生效。
-for pkg in gecoosac luci-app-gecoosac luci-i18n-gecoosac-zh-cn; do
+# Disable removed packages after platform, private and manual config overrides.
+# Caddy is provided only by the binary-only x86_64 package.
+for pkg in gecoosac luci-app-gecoosac luci-i18n-gecoosac-zh-cn mosdns luci-app-mosdns luci-i18n-mosdns-zh-cn caddy luci-app-caddy luci-i18n-caddy-zh-cn; do
 	sed -i "/^CONFIG_PACKAGE_${pkg}=/d" ./.config
 	printf 'CONFIG_PACKAGE_%s=n\n' "$pkg" >> ./.config
 done

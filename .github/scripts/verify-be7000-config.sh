@@ -21,8 +21,11 @@ CONFIG_TARGET_qualcommbe_ipq95xx=y
 CONFIG_TARGET_DEVICE_qualcommbe_ipq95xx_DEVICE_xiaomi_be7000=y
 CONFIG_PACKAGE_honk=y
 CONFIG_PACKAGE_luci-app-honk=y
-CONFIG_PACKAGE_luci-app-mosdns=y
-CONFIG_PACKAGE_mosdns=y
+CONFIG_PACKAGE_easytier-noweb=y
+CONFIG_PACKAGE_luci-app-easytier=y
+CONFIG_PACKAGE_luci-i18n-easytier-zh-cn=y
+CONFIG_PACKAGE_unzip=y
+CONFIG_PACKAGE_iftop=y
 CONFIG_PACKAGE_nlbwmon=y
 CONFIG_PACKAGE_luci-app-nlbwmon=y
 CONFIG_PACKAGE_luci-i18n-nlbwmon-zh-cn=y
@@ -44,6 +47,9 @@ fi
 for package_makefile in \
   package/openwrt-honk/honk/Makefile \
   package/openwrt-honk/luci-app-honk/Makefile \
+  package/luci-app-easytier/easytier-noweb/Makefile \
+  package/luci-app-easytier/luci-app-easytier/Makefile \
+  package/luci-app-easytier/luci-app-easytier/po/zh_Hans/easytier.po \
   feeds/packages/net/nlbwmon/Makefile \
   feeds/luci/applications/luci-app-nlbwmon/Makefile \
   feeds/luci/applications/luci-app-nlbwmon/po/zh_Hans/nlbwmon.po; do
@@ -73,9 +79,8 @@ while IFS= read -r setting || [[ -n "$setting" ]]; do
 done < "$EXCLUSIONS"
 
 # Reject unwanted alternatives.
-if grep -Eq '^CONFIG_PACKAGE_[^=]*easytier[^=]*=y$' "$CONFIG"; then
-  echo "::error::EasyTier must not be selected for BE7000"
-  grep -E '^CONFIG_PACKAGE_[^=]*easytier[^=]*=y$' "$CONFIG"
+if grep -Eq '^CONFIG_PACKAGE_(easytier|caddy-prebuilt)=[ym]$' "$CONFIG"; then
+  echo "::error::Full EasyTier and Caddy must not be selected for BE7000"
   exit 1
 fi
 
@@ -90,4 +95,4 @@ if grep -Fxq 'CONFIG_PACKAGE_vmlinux-btf=y' "$CONFIG"; then
   exit 1
 fi
 
-printf 'Verified: IPQ95XX Xiaomi BE7000 (non-ES), honk + LuCI, MosDNS, no EasyTier, nlbwmon, Chinese LuCI, BTF + XDP.\n'
+printf 'Verified: IPQ95XX Xiaomi BE7000 (non-ES), honk + LuCI, EasyTier noweb + LuCI, unzip, iftop, nlbwmon, Chinese LuCI, BTF + XDP.\n'

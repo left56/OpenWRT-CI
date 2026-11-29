@@ -1,0 +1,5 @@
+# Copy this file to /etc/caddy/Caddyfile and customize it before starting Caddy.
+# The example uses a non-default port to avoid the OpenWrt LuCI web server.
+# :8081 {
+#     respond "Caddy is running"
+# }

@@ -47,7 +47,9 @@ https://drive.wrt.moe/uboot/mediatek
 本 Fork 只编译 `VIKINGYFY/immortalwrt` 的 `owrt` 分支。
 
 - 构建目标：Qualcomm IPQ95XX / Xiaomi BE7000（非 ES），`qualcommbe-ipq95xx-xiaomi_be7000`；另提供 x86_64 通用 PC / 虚拟机镜像。
-- 软件包：禁用 `luci-app-homeproxy`、`daed` 和 `dae`；通过 [kenzok8/openwrt-honk](https://github.com/kenzok8/openwrt-honk) 引入 `honk` + `luci-app-honk`，同时启用 `luci-app-mosdns`。BE7000 已移除 EasyTier 和 Samba4（x86_64 仍保留 EasyTier）；两种平台均包含 `nlbwmon` + `luci-app-nlbwmon` + 简体中文翻译。
+- 软件包：禁用 `luci-app-homeproxy`、`daed` 和 `dae`；通过 [kenzok8/openwrt-honk](https://github.com/kenzok8/openwrt-honk) 引入 `honk` + `luci-app-honk`。两种平台均移除 MosDNS 和集客 AC，保留 Honk 所需的 GeoIP/GeoSite 数据包，均包含 `nlbwmon` + `luci-app-nlbwmon` + 简体中文翻译。
+- BE7000：启用 `easytier-noweb`、`luci-app-easytier`、`luci-i18n-easytier-zh-cn`、`unzip`、`iftop`；继续排除 Samba4，不启用 EasyTier 内置 Web Console。
+- x86_64：启用完整版 `easytier`（含 Web Console）、`luci-app-easytier`、`luci-i18n-easytier-zh-cn`、`unzip`、`iftop`、`tcpdump`、`iperf3`。Caddy 使用 `caddy-prebuilt` 本地包，从 [Caddy 官方 Release](https://github.com/caddyserver/caddy/releases/tag/v2.11.9) 下载固定版本 Linux amd64 二进制，按 SHA-256 校验，不编译源码；安装 `/usr/bin/caddy` 和 `/etc/init.d/caddy`，需自行创建 `/etc/caddy/Caddyfile`（提供 `.example`），再启动服务。
 - 额外内核支持：使用固件内置 BTF 供 honk eBPF CO-RE 使用；保留既有 XDP 配置。
 - 工作流：每日约 05:21（北京时间）通过 `Auto-Clean` 完成后触发 `IPQ95XX-BE7000`；也可以手动运行。
 - 测试工作流：`IPQ95XX-TEST` 默认仅验证并发布最终 `.config`；正式编译请用 `IPQ95XX-BE7000`。

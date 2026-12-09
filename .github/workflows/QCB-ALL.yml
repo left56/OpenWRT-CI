@@ -14,6 +14,11 @@ on:
   #手动编译
   workflow_dispatch:
     inputs:
+      HONK_BRANCH:
+        description: 'Honk fork 分支'
+        required: false
+        default: main
+        type: string
       PACKAGE:
         description: '手动调整插件包，多个请用\n符号隔开。'
         required: false
@@ -69,3 +74,4 @@ jobs:
       WRT_PACKAGE: ${{inputs.PACKAGE}}
       #仅输出配置文件
       WRT_TEST: ${{inputs.TEST || false}}
+      HONK_BRANCH: ${{inputs.HONK_BRANCH || 'main'}}

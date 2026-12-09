@@ -7,6 +7,11 @@ name: IPQ95XX-TEST
 on:
   workflow_dispatch:
     inputs:
+      HONK_BRANCH:
+        description: 'Honk fork 分支（编译固件时使用）'
+        required: false
+        default: main
+        type: string
       PACKAGE:
         description: '手动追加插件配置；多个配置用换行分隔'
         required: false
@@ -38,3 +43,4 @@ jobs:
       WRT_SOURCE: VIKINGYFY/immortalwrt
       WRT_PACKAGE: ${{inputs.PACKAGE}}
       WRT_TEST: ${{inputs.TEST}}
+      HONK_BRANCH: ${{inputs.HONK_BRANCH || 'main'}}

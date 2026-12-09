@@ -40,6 +40,10 @@ on:
       WRT_PACKAGE:
         required: false
         type: string
+      HONK_BRANCH:
+        required: false
+        default: main
+        type: string
       WRT_TEST:
         required: false
         default: false
@@ -59,6 +63,7 @@ env:
   WRT_SOURCE: ${{inputs.WRT_SOURCE}}
   WRT_PACKAGE: ${{inputs.WRT_PACKAGE}}
   WRT_TEST: ${{inputs.WRT_TEST}}
+  HONK_BRANCH: ${{inputs.HONK_BRANCH}}
 
 jobs:
   core:
@@ -299,7 +304,7 @@ jobs:
         with:
           version: 0.14.1
 
-      - name: Build Honk core with REALITY version compatibility patch
+      - name: Build Honk core from selected fork branch
         if: ${{ !inputs.WRT_TEST }}
         run: |
           set -euo pipefail
@@ -452,7 +457,7 @@ jobs:
             echo ""
             echo "内核版本：$WRT_KVER"
             echo "插件列表：$WRT_LIST"
-            echo "Honk REALITY 客户端版本标识：26.11.9（兼容性标记，不代表 Honk 使用 Xray 内核）"
+            echo "Honk 源码分支：$HONK_BRANCH（实际提交见构建报告）"
           } >> "$NOTES"
 
           if [[ "$WRT_TEST" == "true" ]]; then

@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# Build the pinned Honk core with the local REALITY client-version patch.
+# Build the selected Honk fork branch using the feed's cross-compilation script.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 WRT_ROOT=${1:-"$ROOT/wrt"}
 HONK_ROOT="$WRT_ROOT/package/openwrt-honk"
 BUILD_SCRIPT="$HONK_ROOT/ci/build-core.sh"
-PATCH="$ROOT/.github/patches/honk-reality-client-version.patch"
+HONK_REPOSITORY=${HONK_REPOSITORY:-https://github.com/left56/honk.git}
+HONK_BRANCH=${HONK_BRANCH:-main}
 
-for path in "$BUILD_SCRIPT" "$HONK_ROOT/ci/pins.env" "$PATCH"; do
+for path in "$BUILD_SCRIPT" "$HONK_ROOT/ci/pins.env"; do
 	test -f "$path" || { echo "Required Honk build input is missing: $path" >&2; exit 1; }
 done
 
@@ -19,33 +20,23 @@ case "${WRT_CONFIG:-}" in
 	*) echo "Unsupported Honk build target: ${WRT_CONFIG:-unset}" >&2; exit 1 ;;
 esac
 
-PATCH_SHA256=$(sha256sum "$PATCH" | awk '{print $1}')
-# Parse the unified diff before starting a cross-compile; catch malformed hunk counts early.
-git apply --numstat "$PATCH" >/dev/null
-export HONK_REALITY_PATCH="$PATCH"
-
-# The feed's Makefile consumes prebuilt binaries. Inject the patch application
-# immediately after the pinned upstream source checkout, before cargo builds it.
-python3 - "$BUILD_SCRIPT" <<'PYEOF'
+# Resolve the branch once so checkout and provenance refer to the same commit.
+CORE_COMMIT=$(git ls-remote --exit-code "$HONK_REPOSITORY" "refs/heads/$HONK_BRANCH" | awk '{print $1}')
+test -n "$CORE_COMMIT" || { echo "Honk branch not found: $HONK_BRANCH" >&2; exit 1; }
+python3 - "$HONK_ROOT/ci/pins.env" "$HONK_REPOSITORY" "$HONK_BRANCH" "$CORE_COMMIT" <<'PYEOF'
+import re
 import sys
 from pathlib import Path
 
 path = Path(sys.argv[1])
 source = path.read_text()
-needle = 'git -C "$WORK_DIR/source" checkout --quiet "$CORE_COMMIT"\n'
-insertion = needle + (
-    'REALITY_VERSION_PATCH="${HONK_REALITY_PATCH:?Honk REALITY patch path is required}"\n'
-    'test -f "$REALITY_VERSION_PATCH"\n'
-    'git -C "$WORK_DIR/source" apply --check "$REALITY_VERSION_PATCH"\n'
-    'git -C "$WORK_DIR/source" apply "$REALITY_VERSION_PATCH"\n'
-    'grep -Fq "plain[..3].copy_from_slice(&REALITY_CLIENT_VERSION);" '
-    '"$WORK_DIR/source/crates/honk-outbound/src/reality.rs"\n'
-)
-if source.count(needle) != 1:
-    raise SystemExit("Pinned Honk build script changed: source checkout anchor not found exactly once")
-if "HONK_REALITY_PATCH" in source:
-    raise SystemExit("Pinned Honk build script already contains a REALITY patch hook")
-path.write_text(source.replace(needle, insertion))
+for key, value in zip(("CORE_REPOSITORY", "CORE_BRANCH", "CORE_COMMIT"), sys.argv[2:]):
+    if not re.fullmatch(r"[A-Za-z0-9_./:@+-]+", value):
+        raise SystemExit(f"Invalid {key}: {value}")
+    source, count = re.subn(rf"^{key}=.*$", lambda _: f"{key}={value}", source, flags=re.M)
+    if count != 1:
+        raise SystemExit(f"Expected exactly one {key} in pins.env")
+path.write_text(source)
 PYEOF
 
 (
@@ -59,8 +50,8 @@ CACHE="$HONK_ROOT/artifacts/cache"
 test -s "$STAGE"
 test -s "$PROVENANCE"
 
-# Use the freshly built archives instead of kenzok8's unpatched release assets.
-printf '\n# Local CI artifacts built with the REALITY compatibility patch.\nPKG_SOURCE_URL:=file://%s/artifacts/cache/\n' "$HONK_ROOT" >> "$STAGE"
+# Use the freshly built archives instead of the feed's release assets.
+printf '\n# Local CI artifacts built from the selected Honk branch.\nPKG_SOURCE_URL:=file://%s/artifacts/cache/\n' "$HONK_ROOT" >> "$STAGE"
 
 for arch in $CORE_ARCHS; do
 	key=$(printf '%s' "$arch" | tr '[:lower:]' '[:upper:]')
@@ -73,28 +64,23 @@ for arch in $CORE_ARCHS; do
 		echo "Honk core archive hash mismatch: $asset" >&2
 		exit 1
 	}
-	echo "Verified patched Honk core: $arch $asset $actual"
+	echo "Verified Honk core: $arch $asset $actual"
 done
 
-python3 - "$PROVENANCE" "$PATCH_SHA256" "$CORE_ARCHS" <<'PYEOF'
+python3 - "$PROVENANCE" "$HONK_REPOSITORY" "$HONK_BRANCH" "$CORE_COMMIT" "$CORE_ARCHS" <<'PYEOF'
 import json
 import sys
 from pathlib import Path
 
 path = Path(sys.argv[1])
 data = json.loads(path.read_text())
-data["core"]["reality_client_version"] = "26.11.9"
-data["core"]["reality_client_version_patch_sha256"] = sys.argv[2]
-data["core"]["architectures"] = sys.argv[3].split()
+data["core"]["repository"] = sys.argv[2]
+data["core"]["branch"] = sys.argv[3]
+data["core"]["commit"] = sys.argv[4]
+data["core"]["architectures"] = sys.argv[5].split()
 path.write_text(json.dumps(data, indent=2) + "\n")
 PYEOF
 
 mkdir -p "$ROOT/build-reports"
 cp "$PROVENANCE" "$ROOT/build-reports/honk-core-provenance.json"
-{
-	echo "REALITY client version marker: 26.11.9"
-	echo "Patch SHA256: $PATCH_SHA256"
-	echo "Architectures: $CORE_ARCHS"
-} > "$ROOT/build-reports/honk-reality-version.txt"
-
-echo "Honk core build completed with REALITY client version 26.11.9."
+echo "Honk core build completed: $HONK_REPOSITORY $HONK_BRANCH $CORE_COMMIT"

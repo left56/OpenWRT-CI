@@ -5,6 +5,11 @@ on:
     types: [completed]
   workflow_dispatch:
     inputs:
+      HONK_BRANCH:
+        description: "Honk fork 分支"
+        type: string
+        required: false
+        default: main
       TEST:
         description: "仅验证配置"
         type: boolean
@@ -29,3 +34,4 @@ jobs:
       WRT_BRANCH: owrt
       WRT_SOURCE: VIKINGYFY/immortalwrt
       WRT_TEST: ${{ inputs.TEST || false }}
+      HONK_BRANCH: ${{ inputs.HONK_BRANCH || 'main' }}

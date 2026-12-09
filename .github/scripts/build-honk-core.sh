@@ -9,6 +9,8 @@ HONK_ROOT="$WRT_ROOT/package/openwrt-honk"
 BUILD_SCRIPT="$HONK_ROOT/ci/build-core.sh"
 HONK_REPOSITORY=${HONK_REPOSITORY:-https://github.com/left56/honk.git}
 HONK_BRANCH=${HONK_BRANCH:-main}
+DOONA_REPOSITORY=${DOONA_REPOSITORY:-https://github.com/left56/doona.git}
+DOONA_BRANCH=${DOONA_BRANCH:-main}
 
 for path in "$BUILD_SCRIPT" "$HONK_ROOT/ci/pins.env"; do
 	test -f "$path" || { echo "Required Honk build input is missing: $path" >&2; exit 1; }
@@ -38,6 +40,31 @@ for key, value in zip(("CORE_REPOSITORY", "CORE_BRANCH", "CORE_COMMIT"), sys.arg
         raise SystemExit(f"Expected exactly one {key} in pins.env")
 path.write_text(source)
 PYEOF
+
+# Build the web UI from the fork as well; the feed's default archive is prebuilt.
+DOONA_COMMIT=$(git ls-remote --exit-code "$DOONA_REPOSITORY" "refs/heads/$DOONA_BRANCH" | awk '{print $1}')
+test -n "$DOONA_COMMIT" || { echo "Doona branch not found: $DOONA_BRANCH" >&2; exit 1; }
+python3 - "$HONK_ROOT/ci/pins.env" "$DOONA_REPOSITORY" "$DOONA_COMMIT" <<'PYEOF'
+import re
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+source = path.read_text()
+for key, value in zip(("DOONA_REPOSITORY", "DOONA_COMMIT"), sys.argv[2:]):
+    if not re.fullmatch(r"[A-Za-z0-9_./:@+-]+", value):
+        raise SystemExit(f"Invalid {key}: {value}")
+    source, count = re.subn(rf"^{key}=.*$", lambda _: f"{key}={value}", source, flags=re.M)
+    if count != 1:
+        raise SystemExit(f"Expected exactly one {key} in pins.env")
+path.write_text(source)
+PYEOF
+(
+    cd "$HONK_ROOT"
+    ci/build-doona.sh
+)
+printf '\nPKG_SOURCE_URL:=file://%s/artifacts/cache/\n' "$HONK_ROOT" >> "$HONK_ROOT/luci-app-honk/generated-doona-stage.mk"
+echo "Doona build completed: $DOONA_REPOSITORY $DOONA_BRANCH $DOONA_COMMIT"
 
 # The feed builder still expects Zig wrappers removed from Honk upstream.
 # Restore the last upstream versions into its disposable source checkout and

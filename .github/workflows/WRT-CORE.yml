@@ -304,7 +304,17 @@ jobs:
         with:
           version: 0.14.1
 
-      - name: Build Honk core from selected fork branch
+      - name: Set up Node.js for Doona
+        if: ${{ !inputs.WRT_TEST }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Enable Corepack
+        if: ${{ !inputs.WRT_TEST }}
+        run: corepack enable
+
+      - name: Build Honk and Doona from forks
         if: ${{ !inputs.WRT_TEST }}
         run: |
           set -euo pipefail

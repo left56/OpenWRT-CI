@@ -39,6 +39,35 @@ for key, value in zip(("CORE_REPOSITORY", "CORE_BRANCH", "CORE_COMMIT"), sys.arg
 path.write_text(source)
 PYEOF
 
+# The feed builder still expects Zig wrappers removed from Honk upstream.
+# Restore the last upstream versions into its disposable source checkout and
+# make its otherwise silent executable checks identify missing inputs.
+python3 - "$BUILD_SCRIPT" <<'PYEOF'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+source = path.read_text()
+old = 'test -x "$WORK_DIR/source/ci/zig-bindgen-env"'
+new = '''test -x "$WORK_DIR/source/ci/zig-bindgen-env" || {
+    git -C "$WORK_DIR/source" fetch --quiet --depth 1 https://github.com/daeuniverse/honk.git 8a9752b20afce00d64dc46b8571e01d8081119b8
+    for tool in zigcc zigcxx zig-bindgen-env; do
+        git -C "$WORK_DIR/source" show "FETCH_HEAD:ci/$tool" > "$WORK_DIR/source/ci/$tool"
+        chmod +x "$WORK_DIR/source/ci/$tool"
+    done
+}'''
+checks = '''test -x "$WORK_DIR/source/ci/zigcc"
+test -x "$WORK_DIR/source/ci/zigcxx"
+''' + old
+if source.count(checks) != 1:
+    raise SystemExit("Feed builder Zig wrapper checks changed; review compatibility")
+source = source.replace(checks, new + '''
+for tool in zigcc zigcxx zig-bindgen-env; do
+    test -x "$WORK_DIR/source/ci/$tool" || { echo "Missing Zig wrapper: $tool" >&2; exit 1; }
+done''')
+path.write_text(source)
+PYEOF
+
 (
 	cd "$HONK_ROOT"
 	CORE_ARCHS="$CORE_ARCHS" ci/build-core.sh

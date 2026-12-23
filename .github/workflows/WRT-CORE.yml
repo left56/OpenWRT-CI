@@ -269,17 +269,13 @@ jobs:
 
           if [[ "$WRT_CONFIG" == "IPQ95XX" ]]; then
             bash "$GITHUB_WORKSPACE/.github/scripts/verify-be7000-config.sh" .config
-          elif [[ "$WRT_CONFIG" == "MEDIATEK-S20P" ]]; then
+          elif [[ "$WRT_CONFIG" == MEDIATEK-WIFI-* ]]; then
             grep -Fxq "CONFIG_TARGET_mediatek_filogic=y" .config
             grep -Fxq "CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_supergateway_s20p=y" .config
             grep -Fxq "CONFIG_KERNEL_DEBUG_INFO_BTF=y" .config
             for pkg in honk luci-app-honk; do
-              grep -Fxq "CONFIG_PACKAGE_${pkg}=y" .config || { echo "::error::Required S20P package not selected: $pkg"; exit 1; }
+              grep -Fxq "CONFIG_PACKAGE_${pkg}=y" .config || { echo "::error::Required MediaTek package not selected: $pkg"; exit 1; }
             done
-            if grep -E '^CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_.+=y$' .config | grep -v 'DEVICE_supergateway_s20p=y' | grep -q .; then
-              echo "::error::S20P build selected another MediaTek device"
-              exit 1
-            fi
           elif [[ "$WRT_CONFIG" == "X86" ]]; then
             grep -Fxq "CONFIG_TARGET_x86_64=y" .config
             grep -Fxq "CONFIG_TARGET_ROOTFS_EXT4FS=y" .config
@@ -451,10 +447,10 @@ jobs:
                 echo "WIFI密码：$WRT_WORD"
               } > "$NOTES"
               ;;
-            MEDIATEK-S20P)
+            MEDIATEK-WIFI-*)
               {
-                echo "本 Release 仅适用于 SuperGateway S20P。"
-                echo "设备型号：mediatek-filogic-supergateway_s20p"
+                echo "本 Release 适用于 MediaTek Filogic 配置中已启用的设备，包含 SuperGateway S20P。"
+                echo "配置：$WRT_CONFIG"
                 echo "刷入前请核对机器型号及固件类型。"
                 echo ""
                 echo "WIFI名称：$WRT_SSID"

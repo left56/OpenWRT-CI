@@ -66,7 +66,7 @@ UPDATE_PACKAGE "passwall" "Openwrt-Passwall/openwrt-passwall" "main" "pkg"
 UPDATE_PACKAGE "passwall2" "Openwrt-Passwall/openwrt-passwall2" "main" "pkg"
 
 UPDATE_PACKAGE "diskmanager" "4IceG/luci-app-mini-diskmanager" "main"
-if [[ "${WRT_CONFIG:-}" == "X86" || "${WRT_CONFIG:-}" == "IPQ95XX" || "${WRT_CONFIG:-}" == "MEDIATEK-S20P" ]]; then
+if [[ "${WRT_CONFIG:-}" == "X86" || "${WRT_CONFIG:-}" == "IPQ95XX" || "${WRT_CONFIG:-}" == MEDIATEK-WIFI-* ]]; then
 	UPDATE_PACKAGE "easytier" "EasyTier/luci-app-easytier" "main"
 fi
 UPDATE_PACKAGE "qmodem" "FUjr/QModem" "main"

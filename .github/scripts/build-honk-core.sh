@@ -17,7 +17,7 @@ for path in "$BUILD_SCRIPT" "$HONK_ROOT/ci/pins.env"; do
 done
 
 case "${WRT_CONFIG:-}" in
-	IPQ95XX) CORE_ARCHS=aarch64 ;;
+	IPQ95XX|MEDIATEK-S20P) CORE_ARCHS=aarch64 ;;
 	X86) CORE_ARCHS=x86_64 ;;
 	*) echo "Unsupported Honk build target: ${WRT_CONFIG:-unset}" >&2; exit 1 ;;
 esac

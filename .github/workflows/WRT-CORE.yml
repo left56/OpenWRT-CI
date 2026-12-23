@@ -300,14 +300,15 @@ jobs:
           else
             echo "::error::Unsupported target config $WRT_CONFIG"; exit 1
           fi
-          make clean -j$(nproc)
 
       - name: Prepare Rust Toolchain
         if: ${{ !inputs.WRT_TEST }}
         run: |
           cd ./wrt/
 
+          # The feeds tree is still present here. The following clean removes it.
           $GITHUB_WORKSPACE/.github/scripts/prepare-rust.sh
+          make clean -j$(nproc)
 
       - name: Install Zig for Honk cross-compilation
         if: ${{ !inputs.WRT_TEST }}

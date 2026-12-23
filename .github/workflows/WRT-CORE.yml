@@ -169,6 +169,8 @@ jobs:
           $GITHUB_WORKSPACE/Scripts/Packages.sh
           $GITHUB_WORKSPACE/Scripts/Handles.sh
           $GITHUB_WORKSPACE/.github/scripts/prepare-i2c-tools.sh
+          $GITHUB_WORKSPACE/.github/scripts/refresh-router-tool-patch.sh
+
 
           # Expose the binary-only Caddy package to Kconfig on x86_64 only.
           if [[ "$WRT_CONFIG" == "X86" ]]; then

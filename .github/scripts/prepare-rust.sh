@@ -4,42 +4,24 @@
 
 set -euo pipefail
 
-RUST_FEED="$PWD/feeds/packages/lang/rust"
-RUST_MAKEFILE="$RUST_FEED/Makefile"
+RUST_VALUES_MK="$PWD/include/rust-values.mk"
+RUST_MAKEFILE="$PWD/tools/rust/Makefile"
+RUST_MAKEFILE_DIR="$PWD/tools/rust"
+test -f "$RUST_VALUES_MK"
+test -f "$RUST_MAKEFILE"
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 REPORT_DIR="${GITHUB_WORKSPACE:-$PWD}/build-reports"
 mkdir -p "$REPORT_DIR"
 
-# The current ImmortalWrt packages branch no longer ships lang/rust.
-# The old feed mapped these two OpenWrt musl architectures to Rust triples.
-OPENWRT_ARCH=$(make --no-print-directory -s -f - TOPDIR="$PWD" ci-openwrt-arch <<'MAKE'
+# Ask OpenWrt for its target triple so CI and OpenWrt use the same mapping.
+RUST_TARGET=$(make --no-print-directory -s -f - TOPDIR="$PWD" RUST_VALUES_MK="$RUST_VALUES_MK" ci-rust-target <<'MAKE'
 include $(TOPDIR)/rules.mk
-.PHONY: ci-openwrt-arch
-ci-openwrt-arch:
-	@printf '%s\n' '$(ARCH)'
+include $(RUST_VALUES_MK)
+.PHONY: ci-rust-target
+ci-rust-target:
+	@printf '%s\n' '$(RUSTC_TARGET_ARCH)'
 MAKE
 )
-case "$OPENWRT_ARCH" in
-	aarch64) RUST_TARGET=aarch64-unknown-linux-musl ;;
-	x86_64) RUST_TARGET=x86_64-unknown-linux-musl ;;
-	*)
-		echo "Unsupported OpenWrt architecture: $OPENWRT_ARCH" >&2
-		exit 1
-		;;
-esac
-
-case "$RUST_TARGET" in
-	aarch64-unknown-linux-musl|x86_64-unknown-linux-musl) ;;
-	*)
-		echo "Unsupported Rust target: $RUST_TARGET" >&2
-		exit 1
-		;;
-esac
-if [[ ! -f "$RUST_MAKEFILE" ]]; then
-	echo "Rust feed is absent; using runner toolchain $RUST_TARGET without patching it" | tee "$REPORT_DIR/rust-toolchain.txt"
-	RUST_MAKEFILE=""
-fi
-
 RUSTUP_BIN=$(command -v rustup || true)
 if [ -z "$RUSTUP_BIN" ]; then
 	for candidate in "$HOME/.cargo/bin/rustup" /usr/bin/rustup; do
@@ -62,17 +44,15 @@ for tool in cargo rustc rustdoc; do
 	test -x "$RUST_ROOT/bin/$tool"
 done
 
-if [[ -n "$RUST_MAKEFILE" ]]; then
-	# Replace the source bootstrap before OpenWrt expands its host build rules.
-	{
-		printf 'CI_RUST_ROOT:=%s\n' "$RUST_ROOT"
-		cat "$SCRIPT_DIR/rust-prebuilt.mk"
-	} > "$RUST_FEED/ci-prebuilt.mk"
-	# shellcheck disable=SC2016 # Match the literal Make expression.
-	sed -i '/^include \.\/ci-prebuilt.mk$/d; /^$(eval $(call HostBuild))$/i include ./ci-prebuilt.mk' "$RUST_MAKEFILE"
-	grep -Fxq 'include ./ci-prebuilt.mk' "$RUST_MAKEFILE"
-	sha256sum "$RUST_MAKEFILE" >> "$REPORT_DIR/rust-toolchain.txt"
-fi
+# Replace the source bootstrap before OpenWrt expands its host build rules.
+{
+	printf 'CI_RUST_ROOT:=%s\n' "$RUST_ROOT"
+	cat "$SCRIPT_DIR/rust-prebuilt.mk"
+} > "$RUST_MAKEFILE_DIR/ci-prebuilt.mk"
+# shellcheck disable=SC2016 # Match the literal Make expression.
+sed -i '/^include \.\/ci-prebuilt.mk$/d; /^$(eval $(call HostBuild))$/i include ./ci-prebuilt.mk' "$RUST_MAKEFILE"
+grep -Fxq 'include ./ci-prebuilt.mk' "$RUST_MAKEFILE"
 
 "$RUST_ROOT/bin/rustc" --version | tee -a "$REPORT_DIR/rust-toolchain.txt"
 echo "Using runner Rust $RUST_TOOLCHAIN for $RUST_TARGET" | tee -a "$REPORT_DIR/rust-toolchain.txt"
+sha256sum "$RUST_MAKEFILE" >> "$REPORT_DIR/rust-toolchain.txt"

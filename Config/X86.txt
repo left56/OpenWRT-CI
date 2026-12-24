@@ -35,7 +35,14 @@ CONFIG_PACKAGE_unzip=y
 CONFIG_PACKAGE_iftop=y
 CONFIG_PACKAGE_tcpdump=y
 CONFIG_PACKAGE_tcpdump-mini=n
+CONFIG_PACKAGE_nmap-full=y
+CONFIG_PACKAGE_aria2=y
+CONFIG_PACKAGE_tmux=y
+CONFIG_PACKAGE_tree=y
 CONFIG_PACKAGE_iperf3=y
+CONFIG_PACKAGE_jq=y
+CONFIG_PACKAGE_yq=y
+CONFIG_PACKAGE_python3=y
 # Caddy official linux/amd64 release binary, not the feed's source package.
 CONFIG_PACKAGE_caddy-prebuilt=y
 CONFIG_PACKAGE_caddy=n

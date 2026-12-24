@@ -5,7 +5,10 @@ set -euo pipefail
 
 patch_file=./package/emortal/luci-app-router-tool/patches/003-align-overview-port-traffic-counters.patch
 template=./feeds/luci/modules/luci-mod-status/ucode/template/admin_status/index.ut
+wireless_patch=./package/emortal/luci-app-router-tool/patches/004-integrate-wireless-settings.patch
+wireless=./feeds/luci/modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js
 [[ -f "$patch_file" && -f "$template" ]] || exit 0
+[[ -f "$wireless_patch" && -f "$wireless" ]] || wireless_patch=""
 
 python3 - "$patch_file" "$template" <<'PY'
 import pathlib
@@ -51,3 +54,46 @@ with tempfile.TemporaryDirectory() as directory:
         stdout=subprocess.DEVNULL,
     )
 PY
+
+if [[ -n "$wireless_patch" ]]; then
+python3 - "$wireless_patch" "$wireless" <<'PY'
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+patch_path = pathlib.Path(sys.argv[1])
+current = pathlib.Path(sys.argv[2]).read_text().splitlines()
+original = patch_path.read_text().splitlines(keepends=True)
+file_marker = "--- a/htdocs/luci-static/resources/view/network/wireless-router-tool.js\n"
+start = next(index for index, line in enumerate(original) if line == file_marker)
+later = [index for index in range(start + 2, len(original)) if original[index].startswith("--- a/")]
+end = later[0] if later else len(original)
+prefix, file_patch, suffix = original[:start], original[start:end], original[end:]
+with tempfile.TemporaryDirectory() as directory:
+    target = pathlib.Path(directory, "wireless.js")
+    target.write_text("\n".join(current) + "\n")
+    replay = subprocess.run(["patch", str(target)], input="".join(file_patch).encode(), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if replay.returncode != 0:
+        raise SystemExit(replay.stderr.decode() or "wireless patch could not be replayed")
+    expected = target.read_text().splitlines()
+
+def diff_hunks(before, after):
+    import difflib
+    lines = list(difflib.unified_diff(before, after, n=3, lineterm=""))
+    return [line + "\n" for line in lines if not line.startswith(("---", "+++"))]
+
+rebuilt = prefix + [
+    file_marker,
+    "+++ b/htdocs/luci-static/resources/view/network/wireless-router-tool.js\n",
+    *diff_hunks(current, expected),
+] + suffix
+patch_path.write_text("".join(rebuilt))
+with tempfile.TemporaryDirectory() as directory:
+    target = pathlib.Path(directory, "htdocs/luci-static/resources/view/network/wireless-router-tool.js")
+    target.parent.mkdir(parents=True)
+    target.write_text("\n".join(current) + "\n")
+    subprocess.run(["patch", "-p1", f"--directory={directory}", "-i", str(patch_path.resolve())], check=True, stdout=subprocess.DEVNULL)
+PY
+fi
+

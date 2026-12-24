@@ -6,3 +6,12 @@ CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_supergateway_s20p=y
 #内核调整
 CONFIG_PACKAGE_kmod-cryptodev=y
 CONFIG_PACKAGE_kmod-tls=y
+CONFIG_PACKAGE_xray-core=y
+CONFIG_PACKAGE_mihomo-meta=y
+CONFIG_PACKAGE_netbird=y
+# Full EasyTier with embedded web console, matching the x86 firmware.
+CONFIG_PACKAGE_easytier=y
+CONFIG_PACKAGE_easytier-noweb=n
+CONFIG_EASYTIER_INCLUDE_WEBCONSOLE=y
+CONFIG_PACKAGE_luci-app-easytier=y
+CONFIG_PACKAGE_luci-i18n-easytier-zh-cn=y

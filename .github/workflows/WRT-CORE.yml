@@ -284,7 +284,7 @@ jobs:
             grep -Fxq "CONFIG_TARGET_ROOTFS_EXT4FS=y" .config
             grep -Fxq "CONFIG_TARGET_ROOTFS_PARTSIZE=895" .config
             grep -Fxq "CONFIG_KERNEL_DEBUG_INFO_BTF=y" .config
-            for pkg in honk luci-app-honk xray-core mihomo-meta netbird frr frr-bgpd frr-pythontools frr-staticd frr-watchfrr frr-zebra easytier luci-app-easytier luci-i18n-easytier-zh-cn unzip iftop tcpdump nmap-full aria2 tmux tree iperf3 jq yq python3 caddy-prebuilt; do
+            for pkg in honk luci-app-honk xray-core mihomo-meta netbird frr frr-bgpd frr-pythontools frr-staticd frr-watchfrr frr-zebra easytier luci-app-easytier luci-i18n-easytier-zh-cn qosify luci-app-qosify unzip iftop tcpdump nmap-full aria2 tmux tree iperf3 jq yq python3 caddy-prebuilt; do
               grep -Fxq "CONFIG_PACKAGE_${pkg}=y" .config || { echo "::error::Required x86_64 package not selected: $pkg"; exit 1; }
             done
             grep -Fxq 'CONFIG_EASYTIER_INCLUDE_WEBCONSOLE=y' .config
